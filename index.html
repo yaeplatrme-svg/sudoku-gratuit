@@ -897,11 +897,30 @@
     }
   }
 
-  /* Simule l'affichage d'une publicité interstitielle (3s) puis exécute
-     onDone(). À remplacer par le véritable appel au SDK publicitaire
-     (ex: AdSense, réseau de pub récompensée) une fois le compte prêt. */
+  /* Affiche une publicité interstitielle puis exécute onDone().
+     - Dans l'app Android (Kodular) : envoie un signal via WebViewString,
+       Kodular détecte le changement (bloc WebViewStringChange) et affiche
+       une vraie pub AdMob native par-dessus. On appelle onDone() tout de
+       suite car la pub native prend l'écran elle-même.
+     - Dans un navigateur classique (version web/GitHub Pages) : aucun pont
+       natif n'existe, donc on garde l'ancien overlay factice de 3s comme
+       repli, en attendant l'intégration AdSense. */
   let adTimerInterval = null;
   function showAdInterstitial(onDone){
+    const isNativeApp = !!(window.Kodular || window.AppInventor);
+
+    if(isNativeApp){
+      try{
+        if(window.Kodular && window.Kodular.setWebViewString){
+          window.Kodular.setWebViewString("show_interstitial_ad");
+        } else if(window.AppInventor && window.AppInventor.setWebViewString){
+          window.AppInventor.setWebViewString("show_interstitial_ad");
+        }
+      }catch(e){}
+      if(onDone) onDone();
+      return;
+    }
+
     if(adTimerInterval) clearInterval(adTimerInterval);
     let seconds = 3;
     el.adSeconds.textContent = seconds;
