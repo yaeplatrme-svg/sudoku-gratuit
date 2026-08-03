@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0A1424">
+<title>Sudoku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#111d38;
+    --bg2:#080f1e;
+    --paper:#f7f1e1;
+    --paper-edge:#efe6cd;
+    --line-thin:#d9cfb2;
+    --line-thick:#26365a;
+    --ink:#1f2a44;
+    --user-ink:#2f5fae;
+    --amber:#e3a23c;
+    --amber-soft:rgba(227,162,60,.16);
+    --teal:#3f8f7a;
+    --teal-soft:rgba(63,143,122,.20);
+    --brick:#c1443c;
+    --brick-soft:rgba(193,68,60,.22);
+    --muted:#9aa5bd;
+    --panel:#16233e;
+    --panel2:#1c2c4d;
+    --border-hair:#2a3a5c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    min-height:100dvh;
+    background:radial-gradient(circle at 50% 0%, var(--bg1), var(--bg2) 70%);
+    font-family:'Inter',system-ui,sans-serif;
+    color:#EDEFF5;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    overflow-x:hidden;
+    user-select:none;
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    padding:env(safe-area-inset-top) 10px calc(env(safe-area-inset-bottom) + 68px);
+  }
+  .screen{display:none; flex:1; flex-direction:column;}
+  .screen.active{display:flex;}
+
+  #menu-screen{justify-content:center; align-items:center; text-align:center; gap:6px; padding-top:12px;}
+  .brand-eyebrow{
+    font-family:'Special Elite',monospace;
+    letter-spacing:.35em;
+    font-size:12px;
+    color:var(--amber);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .brand-title{
+    font-family:'Special Elite',monospace;
+    font-size:48px;
+    line-height:1;
+    margin:0 0 6px;
+    color:#F7F2E3;
+    text-shadow:0 2px 0 rgba(0,0,0,.35);
+  }
+  .brand-sub{
+    color:var(--muted);
+    font-size:14px;
+    margin-bottom:22px;
+    max-width:280px;
+  }
+
+  .menu-actions{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-bottom:8px;
+  }
+  .action-btn{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+    padding:16px 20px;
+    border-radius:14px;
+    border:1px solid var(--border-hair);
+    background:var(--panel);
+    color:#F1F3F9;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    text-align:center;
+  }
+  .action-btn:active{transform:scale(.98);}
+  .action-btn.primary{
+    background:var(--amber);
+    border-color:var(--amber);
+    color:#241505;
+  }
+  .action-btn .action-title{font-weight:800; font-size:16px;}
+  .action-btn .action-sub{font-size:11px; color:var(--muted);}
+  .action-btn.primary .action-sub{color:#5c3c0f;}
+  .action-btn:disabled{opacity:.4; cursor:default;}
+  .action-btn:disabled:active{transform:none;}
+
+  .diff-select{width:100%;}
+  .back-link{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+    padding:6px 2px 14px;
+    cursor:pointer;
+  }
+  .back-link:active{opacity:.6;}
+
+  .diff-grid{
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .diff-btn{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 20px;
+    border-radius:14px;
+    border:1px solid var(--border-hair);
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    color:#F1F3F9;
+    cursor:pointer;
+    text-align:left;
+    transition:transform .08s ease, border-color .15s ease;
+  }
+  .diff-btn:active{transform:scale(.98);}
+  .diff-btn:hover{border-color:var(--amber);}
+  .diff-name{font-weight:700; font-size:16px;}
+  .diff-desc{font-size:12px; color:var(--muted); margin-top:2px;}
+  .diff-best{font-size:11px; color:var(--amber); margin-top:4px; font-weight:600;}
+  .diff-dots{display:flex; gap:4px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--border-hair);}
+  .dot.on{background:var(--amber);}
+
+  .menu-footnote{font-size:11px; color:var(--muted); margin-top:8px; max-width:260px; line-height:1.5;}
+
+  #game-screen{gap:14px; padding-top:6px;}
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .menu-btn{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    height:40px;
+    padding:0 14px 0 10px;
+    border-radius:11px;
+    border:1px solid var(--border-hair);
+    background:var(--panel);
+    color:#EDEFF5;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .menu-btn:active{transform:scale(.94);}
+  .icon-btn{
+    width:40px;height:40px;
+    border-radius:11px;
+    border:1px solid var(--border-hair);
+    background:var(--panel);
+    color:#EDEFF5;
+    font-size:18px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .icon-btn:active{transform:scale(.94);}
+  .status-mid{display:flex; flex-direction:column; align-items:center;}
+  .status-diff{font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--amber); font-weight:700;}
+  .status-row{display:flex; align-items:baseline; gap:6px; margin-top:2px;}
+  .status-timer{font-family:'Special Elite',monospace; font-size:18px; color:#F1F3F9;}
+  .status-sep{color:var(--border-hair); font-size:12px;}
+  .status-errors{font-size:12px; font-weight:700; color:var(--brick);}
+
+  .paper-wrap{
+    position:relative;
+    background:var(--paper);
+    border-radius:16px;
+    padding:8px;
+    box-shadow:0 18px 34px rgba(0,0,0,.38), 0 2px 0 rgba(255,255,255,.04) inset;
+  }
+  .paper-wrap::before{
+    content:"";
+    position:absolute;
+    top:-6px; left:14px; right:14px; height:12px;
+    background-image:radial-gradient(circle, var(--bg2) 4px, transparent 4.2px);
+    background-size:18px 12px;
+    background-repeat:repeat-x;
+    background-position:0 0;
+    opacity:.9;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(9,1fr);
+    grid-template-rows:repeat(9,1fr);
+    width:100%;
+    aspect-ratio:1/1;
+    border:2px solid var(--line-thick);
+    border-radius:6px;
+    overflow:hidden;
+    background:var(--paper);
+  }
+  .cell{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-right:1px solid var(--line-thin);
+    border-bottom:1px solid var(--line-thin);
+    font-size:clamp(18px,6.4vw,30px);
+    font-weight:700;
+    color:var(--ink);
+    cursor:pointer;
+    background:var(--paper);
+  }
+  .cell.thick-r{border-right:2px solid var(--line-thick);}
+  .cell.thick-b{border-bottom:2px solid var(--line-thick);}
+  .cell.given{color:var(--ink);}
+  .cell.user{color:var(--user-ink); font-weight:700;}
+  .cell.peer{background:var(--amber-soft);}
+  .cell.selected{background:var(--amber); color:#241505;}
+  .cell.selected.given{color:#241505;}
+  .cell.same-value{background:var(--teal-soft);}
+  .cell.selected.same-value{background:var(--amber);}
+  .cell.error{background:var(--brick-soft); color:#7a1d17;}
+  .cell.error.selected{background:var(--brick); color:#fff;}
+  .cell.hint-flash{animation:hintPulse 1s ease;}
+  @keyframes hintPulse{
+    0%{background:var(--teal); color:#fff; box-shadow:0 0 0 3px var(--teal) inset;}
+    70%{background:var(--teal-soft); box-shadow:0 0 0 2px var(--teal) inset;}
+    100%{box-shadow:0 0 0 0 transparent;}
+  }
+  .notes{
+    position:absolute; inset:0;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);
+    padding:2px;
+  }
+  .notes span{
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(9px,2.4vw,12px);
+    font-weight:600;
+    color:#6b6350;
+  }
+
+  .toolrow{display:flex; gap:10px; justify-content:center;}
+  .tool-btn{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    padding:10px 4px;
+    border-radius:12px;
+    border:1px solid var(--border-hair);
+    background:var(--panel);
+    color:#EDEFF5;
+    font-size:11px;
+    cursor:pointer;
+  }
+  .tool-btn .glyph{font-size:18px;}
+  .tool-btn:active{transform:scale(.96);}
+  .tool-btn.active{background:var(--amber); color:#241505; border-color:var(--amber);}
+  .tool-btn:disabled{opacity:.35; cursor:default;}
+  .hint-count{
+    display:inline-block;
+    min-width:14px;
+    padding:0 4px;
+    border-radius:8px;
+    background:var(--amber);
+    color:#241505;
+    font-size:10px;
+    font-weight:800;
+    line-height:16px;
+    vertical-align:2px;
+  }
+  .tool-btn:disabled .hint-count{background:var(--muted); color:#1c2440;}
+  .tool-btn.ad-mode .hint-count{background:var(--teal); color:#fff;}
+
+  .numpad{
+    display:grid;
+    grid-template-columns:repeat(9,1fr);
+    gap:8px;
+    margin-top:12px;
+  }
+  .num-btn{
+    position:relative;
+    aspect-ratio:1/1.7;
+    border-radius:12px;
+    border:1px solid var(--border-hair);
+    background:var(--panel);
+    color:#F1F3F9;
+    font-size:clamp(18px,5.6vw,26px);
+    font-weight:800;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .num-btn.hidden{visibility:hidden; pointer-events:none;}
+  .num-btn:active{transform:scale(.94);}
+  .num-btn.depleted{opacity:.32;}
+  .num-btn .badge{
+    position:absolute;
+    bottom:4px; right:5px;
+    font-size:10px;
+    font-weight:700;
+    color:var(--amber);
+  }
+  .num-btn.depleted .badge{display:none;}
+  .num-btn.highlighted{border-color:var(--teal); box-shadow:0 0 0 1px var(--teal) inset;}
+
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(5,9,20,.72);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:20;
+    padding:24px;
+  }
+  .overlay.active{display:flex;}
+  .modal{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:18px;
+    padding:28px 24px;
+    text-align:center;
+    max-width:320px;
+    width:100%;
+    box-shadow:0 24px 48px rgba(0,0,0,.5);
+  }
+  .modal .emoji{font-size:40px; margin-bottom:8px;}
+  .modal h2{font-family:'Special Elite',monospace; margin:0 0 16px; font-size:22px;}
+  .win-stats{
+    display:flex;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .stat{
+    flex:1;
+    background:rgba(31,42,68,.06);
+    border:1px solid var(--line-thin);
+    border-radius:12px;
+    padding:12px 6px;
+  }
+  .stat-label{display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#8a8163; margin-bottom:4px;}
+  .stat-value{display:block; font-family:'Special Elite',monospace; font-size:20px; color:var(--ink);}
+  .new-record{
+    display:none;
+    color:#a8791f;
+    font-weight:700;
+    font-size:13px;
+    margin:-4px 0 16px;
+  }
+  .new-record.show{display:block;}
+  .modal p.win-sub{margin:0 0 20px; color:#5a5240; font-size:13px; line-height:1.5;}
+  .modal button{
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:11px;
+    background:var(--ink);
+    color:#fff;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .modal button + button{margin-top:10px;}
+  .modal button.secondary-btn{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line-thin);
+  }
+  .loading{
+    position:fixed; inset:0;
+    background:var(--bg2);
+    display:none;
+    align-items:center; justify-content:center;
+    flex-direction:column; gap:14px;
+    z-index:30;
+  }
+  .loading.active{display:flex;}
+  .spinner{
+    width:34px;height:34px;
+    border-radius:50%;
+    border:3px solid var(--border-hair);
+    border-top-color:var(--amber);
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading p{color:var(--muted); font-size:13px;}
+
+  /* --- Emplacements publicitaires ---
+     Remplacer les blocs .ad-slot / .ad-banner-slot par le vrai code du
+     réseau publicitaire (ex: <ins class="adsbygoogle">) une fois le
+     compte annonceur validé. Voir showAdInterstitial() dans le JS. */
+  .ad-banner{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    height:56px;
+    padding-bottom:env(safe-area-inset-bottom);
+    background:var(--panel);
+    border-top:1px solid var(--border-hair);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:15;
+  }
+  .ad-banner-slot{
+    width:100%;
+    max-width:480px;
+    height:50px;
+    margin:0 10px;
+    border:1px dashed var(--border-hair);
+    border-radius:8px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+  }
+  .ad-banner-slot .ad-tag-small{
+    font-size:9px;
+    letter-spacing:.15em;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+  .ad-banner-slot .ad-banner-copy{
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  .ad-modal{max-width:300px;}
+  .ad-tag{
+    font-size:10px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:#8a8163;
+    font-weight:700;
+    margin-bottom:10px;
+  }
+  .ad-placeholder{
+    background:rgba(31,42,68,.06);
+    border:1px dashed var(--line-thin);
+    border-radius:12px;
+    height:220px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .ad-placeholder-icon{font-size:30px; color:#8a8163;}
+  .ad-placeholder p{margin:0; font-size:12px; color:#8a8163; max-width:220px;}
+  .ad-countdown{font-size:12px; color:#5a5240; font-family:'Special Elite',monospace;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <section id="menu-screen" class="screen active">
+    <div class="brand-eyebrow">Carnet de grilles</div>
+    <h1 class="brand-title">SUDOKU</h1>
+    <p class="brand-sub">Des centaines de grilles générées à la volée. Choisis ta difficulté et affûte ton crayon.</p>
+
+    <div class="menu-actions" id="menu-actions">
+      <button class="action-btn primary" id="btn-nouvelle-partie">
+        <span class="action-title">Nouvelle partie</span>
+        <span class="action-sub">Choisir une difficulté</span>
+      </button>
+      <button class="action-btn" id="btn-reprendre-partie" disabled>
+        <span class="action-title">Reprendre la partie</span>
+        <span class="action-sub" id="resume-sub">Aucune partie en cours</span>
+      </button>
+    </div>
+
+    <div class="diff-select" id="diff-select" style="display:none;">
+      <button class="back-link" id="btn-diff-back">‹ Retour</button>
+      <div class="diff-grid">
+        <button class="diff-btn" data-diff="facile">
+          <div>
+            <div class="diff-name">Facile</div>
+            <div class="diff-desc">Beaucoup de chiffres déjà placés</div>
+            <div class="diff-best" data-best="facile"></div>
+          </div>
+          <div class="diff-dots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        </button>
+        <button class="diff-btn" data-diff="moyen">
+          <div>
+            <div class="diff-name">Moyen</div>
+            <div class="diff-desc">Un bon équilibre</div>
+            <div class="diff-best" data-best="moyen"></div>
+          </div>
+          <div class="diff-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div>
+        </button>
+        <button class="diff-btn" data-diff="difficile">
+          <div>
+            <div class="diff-name">Difficile</div>
+            <div class="diff-desc">Peu d'indices, ça se corse</div>
+            <div class="diff-best" data-best="difficile"></div>
+          </div>
+          <div class="diff-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div>
+        </button>
+        <button class="diff-btn" data-diff="expert">
+          <div>
+            <div class="diff-name">Expert</div>
+            <div class="diff-desc">Réservé aux redoutables</div>
+            <div class="diff-best" data-best="expert"></div>
+          </div>
+          <div class="diff-dots"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div>
+        </button>
+      </div>
+    </div>
+
+    <div class="menu-footnote">Chaque grille est générée aléatoirement et garantie à solution unique. Ta partie en cours et tes meilleurs temps sont sauvegardés automatiquement.</div>
+  </section>
+
+  <section id="game-screen" class="screen">
+    <div class="topbar">
+      <button class="menu-btn" id="btn-menu" title="Retour au menu">‹ Menu</button>
+      <div class="status-mid">
+        <div class="status-diff" id="status-diff">FACILE</div>
+        <div class="status-row">
+          <span class="status-timer" id="status-timer">00:00</span>
+          <span class="status-sep">·</span>
+          <span class="status-errors" id="status-errors">0 erreur</span>
+        </div>
+      </div>
+      <button class="icon-btn" id="btn-new" title="Nouvelle grille">↻</button>
+    </div>
+
+    <div class="paper-wrap">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="toolrow">
+      <button class="tool-btn" id="btn-erase">
+        <span class="glyph">⌫</span>
+        <span>Effacer</span>
+      </button>
+      <button class="tool-btn" id="btn-undo" disabled>
+        <span class="glyph">↶</span>
+        <span>Retour arrière</span>
+      </button>
+      <button class="tool-btn" id="btn-notes">
+        <span class="glyph">✎</span>
+        <span>Notes</span>
+      </button>
+      <button class="tool-btn" id="btn-hint">
+        <span class="glyph">💡</span>
+        <span>Astuce <span class="hint-count" id="hint-count">2</span></span>
+      </button>
+    </div>
+
+    <div class="numpad" id="numpad"></div>
+  </section>
+
+</div>
+
+<div class="overlay" id="win-overlay">
+  <div class="modal">
+    <div class="emoji">🎉</div>
+    <h2>Grille résolue !</h2>
+    <div class="win-stats">
+      <div class="stat">
+        <span class="stat-label">Temps</span>
+        <span class="stat-value" id="win-time">00:00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Meilleur</span>
+        <span class="stat-value" id="win-best">00:00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Erreurs</span>
+        <span class="stat-value" id="win-errors">0</span>
+      </div>
+    </div>
+    <p class="new-record" id="new-record">🏆 Nouveau record !</p>
+    <p class="win-sub" id="win-sub">Bravo, grille résolue sans erreur.</p>
+    <button id="win-menu-btn">Retour au menu</button>
+  </div>
+</div>
+
+<div class="overlay" id="lose-overlay">
+  <div class="modal">
+    <div class="emoji">💥</div>
+    <h2>Partie perdue</h2>
+    <div class="win-stats">
+      <div class="stat">
+        <span class="stat-label">Temps</span>
+        <span class="stat-value" id="lose-time">00:00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Erreurs</span>
+        <span class="stat-value" id="lose-errors">3</span>
+      </div>
+    </div>
+    <p class="win-sub">3 erreurs commises, la partie s'arrête là.</p>
+    <button id="lose-retry-btn">Recommencer la partie</button>
+    <button id="lose-menu-btn" class="secondary-btn">Retour au menu</button>
+  </div>
+</div>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <p>Génération de la grille…</p>
+</div>
+
+<div class="overlay" id="ad-overlay">
+  <div class="modal ad-modal">
+    <div class="ad-tag">Publicité</div>
+    <div class="ad-placeholder">
+      <div class="ad-placeholder-icon">▶</div>
+      <p>Emplacement pour une publicité (vidéo/bannière réseau publicitaire)</p>
+    </div>
+    <div class="ad-countdown">Reprise dans <span id="ad-seconds">3</span>s…</div>
+  </div>
+</div>
+
+<div class="ad-banner" id="ad-banner">
+  <div class="ad-banner-slot">
+    <span class="ad-tag-small">Publicité</span>
+    <span class="ad-banner-copy">Emplacement bandeau publicitaire</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const DIFFS = {
+    facile:    { label:"Facile",    clues:38 },
+    moyen:     { label:"Moyen",     clues:31 },
+    difficile: { label:"Difficile", clues:27 },
+    expert:    { label:"Expert",    clues:23 }
+  };
+
+  function emptyGrid(){ return Array.from({length:9},()=>Array(9).fill(0)); }
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  function isValid(grid,r,c,v){
+    for(let i=0;i<9;i++){
+      if(grid[r][i]===v) return false;
+      if(grid[i][c]===v) return false;
+    }
+    const br = Math.floor(r/3)*3, bc = Math.floor(c/3)*3;
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++){
+      if(grid[br+i][bc+j]===v) return false;
+    }
+    return true;
+  }
+
+  function fillGrid(grid){
+    for(let r=0;r<9;r++){
+      for(let c=0;c<9;c++){
+        if(grid[r][c]===0){
+          const nums = shuffle([1,2,3,4,5,6,7,8,9]);
+          for(const v of nums){
+            if(isValid(grid,r,c,v)){
+              grid[r][c]=v;
+              if(fillGrid(grid)) return true;
+              grid[r][c]=0;
+            }
+          }
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function countSolutions(grid, limit, budget, maxNodes){
+    let count = 0;
+    function solve(){
+      budget.count++;
+      if(budget.count > maxNodes){ count = 2; return; }
+      let br=-1, bc=-1;
+      outer:
+      for(let r=0;r<9;r++) for(let c=0;c<9;c++){
+        if(grid[r][c]===0){ br=r; bc=c; break outer; }
+      }
+      if(br===-1){ count++; return; }
+      for(let v=1; v<=9; v++){
+        if(isValid(grid,br,bc,v)){
+          grid[br][bc]=v;
+          solve();
+          grid[br][bc]=0;
+          if(count>=limit) return;
+          if(budget.count>maxNodes) return;
+        }
+      }
+    }
+    solve();
+    return count;
+  }
+
+  function generatePuzzle(clues){
+    const solution = emptyGrid();
+    fillGrid(solution);
+    const puzzle = solution.map(row=>row.slice());
+    const positions = shuffle(
+      Array.from({length:81},(_,i)=>[Math.floor(i/9), i%9])
+    );
+    let removed = 0;
+    const target = 81 - clues;
+    const budget = { count:0 };
+    for(const [r,c] of positions){
+      if(removed >= target) break;
+      if(puzzle[r][c] === 0) continue;
+      const backup = puzzle[r][c];
+      puzzle[r][c] = 0;
+      const test = puzzle.map(row=>row.slice());
+      budget.count = 0;
+      const sol = countSolutions(test, 2, budget, 24000);
+      if(sol === 1){
+        removed++;
+      } else {
+        puzzle[r][c] = backup;
+      }
+    }
+    return { solution, puzzle };
+  }
+
+  /* Stockage: en autonome (fichier téléchargé) on utilise localStorage, qui
+     fonctionne dans un vrai navigateur. window.storage n'existe que dans
+     l'aperçu intégré à Claude, donc on s'en sert seulement s'il est présent. */
+  const hasClaudeStorage = (typeof window.storage !== "undefined") && window.storage && typeof window.storage.get === "function";
+
+  async function storageGet(key){
+    if(hasClaudeStorage){
+      try{
+        const res = await window.storage.get(key, false);
+        return res ? res.value : null;
+      }catch(e){ return null; }
+    }
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  }
+
+  async function storageSet(key, value){
+    if(hasClaudeStorage){
+      try{ await window.storage.set(key, value, false); }catch(e){ /* ignore */ }
+      return;
+    }
+    try{ localStorage.setItem(key, value); }catch(e){ /* ignore */ }
+  }
+
+  async function storageRemove(key){
+    if(hasClaudeStorage){
+      try{ await window.storage.delete(key, false); }catch(e){ /* ignore */ }
+      return;
+    }
+    try{ localStorage.removeItem(key); }catch(e){ /* ignore */ }
+  }
+
+  async function saveGame(){
+    if(!gameActive || !board) return;
+    const state = {
+      diff: currentDiffKey,
+      solution,
+      board,
+      given,
+      notes: notes.map(row=>row.map(s=>Array.from(s))),
+      seconds: secondsElapsed,
+      errors: errorCount,
+      hints: hintsRemaining
+    };
+    await storageSet('sudoku-game-state', JSON.stringify(state));
+  }
+
+  async function loadSavedGame(){
+    const value = await storageGet('sudoku-game-state');
+    if(!value) return null;
+    try{ return JSON.parse(value); }catch(e){ return null; }
+  }
+
+  async function clearSavedGame(){
+    await storageRemove('sudoku-game-state');
+  }
+
+  async function loadBestTimes(){
+    const value = await storageGet('sudoku-best-times');
+    if(!value) return {};
+    try{ return JSON.parse(value); }catch(e){ return {}; }
+  }
+
+  async function saveBestTimes(){
+    await storageSet('sudoku-best-times', JSON.stringify(bestTimes));
+  }
+
+  let solution = null;
+  let board = null;
+  let given = null;
+  let notes = null;
+  let selected = null;
+  let highlightValue = null;
+  let pencilMode = false;
+  let history = [];
+  let currentDiffKey = "facile";
+  let timerInterval = null;
+  let autosaveInterval = null;
+  let secondsElapsed = 0;
+  let gameActive = false;
+  let bestTimes = {};
+  let errorCount = 0;
+  let hintsRemaining = 2;
+  let pendingSavedGame = null;
+
+  const el = {
+    menuScreen: document.getElementById("menu-screen"),
+    gameScreen: document.getElementById("game-screen"),
+    grid: document.getElementById("grid"),
+    numpad: document.getElementById("numpad"),
+    statusDiff: document.getElementById("status-diff"),
+    statusTimer: document.getElementById("status-timer"),
+    statusErrors: document.getElementById("status-errors"),
+    btnMenu: document.getElementById("btn-menu"),
+    btnNew: document.getElementById("btn-new"),
+    btnErase: document.getElementById("btn-erase"),
+    btnUndo: document.getElementById("btn-undo"),
+    btnNotes: document.getElementById("btn-notes"),
+    btnHint: document.getElementById("btn-hint"),
+    hintCount: document.getElementById("hint-count"),
+    winOverlay: document.getElementById("win-overlay"),
+    winTime: document.getElementById("win-time"),
+    winBest: document.getElementById("win-best"),
+    winErrors: document.getElementById("win-errors"),
+    newRecord: document.getElementById("new-record"),
+    winSub: document.getElementById("win-sub"),
+    winMenuBtn: document.getElementById("win-menu-btn"),
+    loseOverlay: document.getElementById("lose-overlay"),
+    loseTime: document.getElementById("lose-time"),
+    loseErrors: document.getElementById("lose-errors"),
+    loseMenuBtn: document.getElementById("lose-menu-btn"),
+    loseRetryBtn: document.getElementById("lose-retry-btn"),
+    loading: document.getElementById("loading"),
+    adOverlay: document.getElementById("ad-overlay"),
+    adSeconds: document.getElementById("ad-seconds"),
+    menuActions: document.getElementById("menu-actions"),
+    btnNouvellePartie: document.getElementById("btn-nouvelle-partie"),
+    btnReprendrePartie: document.getElementById("btn-reprendre-partie"),
+    diffSelect: document.getElementById("diff-select"),
+    btnDiffBack: document.getElementById("btn-diff-back"),
+    resumeSub: document.getElementById("resume-sub")
+  };
+
+  function formatTime(totalSeconds){
+    const m = String(Math.floor(totalSeconds/60)).padStart(2,"0");
+    const s = String(totalSeconds%60).padStart(2,"0");
+    return m+":"+s;
+  }
+
+  const MAX_ERRORS = 3;
+  const MAX_HINTS = 2;
+
+  function updateHintDisplay(){
+    if(hintsRemaining > 0){
+      el.hintCount.textContent = hintsRemaining;
+      el.btnHint.classList.remove("ad-mode");
+    } else {
+      el.hintCount.textContent = "▶";
+      el.btnHint.classList.add("ad-mode");
+    }
+  }
+
+  /* Simule l'affichage d'une publicité interstitielle (3s) puis exécute
+     onDone(). À remplacer par le véritable appel au SDK publicitaire
+     (ex: AdSense, réseau de pub récompensée) une fois le compte prêt. */
+  let adTimerInterval = null;
+  function showAdInterstitial(onDone){
+    if(adTimerInterval) clearInterval(adTimerInterval);
+    let seconds = 3;
+    el.adSeconds.textContent = seconds;
+    el.adOverlay.classList.add("active");
+    adTimerInterval = setInterval(()=>{
+      seconds--;
+      if(seconds <= 0){
+        clearInterval(adTimerInterval);
+        adTimerInterval = null;
+        el.adOverlay.classList.remove("active");
+        if(onDone) onDone();
+      } else {
+        el.adSeconds.textContent = seconds;
+      }
+    }, 1000);
+  }
+
+  function updateErrorsDisplay(){
+    el.statusErrors.textContent = errorCount + "/" + MAX_ERRORS + (errorCount>1 ? " erreurs" : " erreur");
+  }
+
+  function buildGridDOM(){
+    el.grid.innerHTML = "";
+    for(let r=0;r<9;r++){
+      for(let c=0;c<9;c++){
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        if((c+1)%3===0 && c!==8) cell.classList.add("thick-r");
+        if((r+1)%3===0 && r!==8) cell.classList.add("thick-b");
+        cell.addEventListener("click", ()=>onCellClick(r,c));
+        el.grid.appendChild(cell);
+      }
+    }
+  }
+
+  function buildNumpadDOM(){
+    el.numpad.innerHTML = "";
+    for(let d=1; d<=9; d++){
+      const btn = document.createElement("button");
+      btn.className = "num-btn";
+      btn.dataset.d = d;
+      btn.innerHTML = d + '<span class="badge">9</span>';
+      btn.addEventListener("click", ()=>onNumpadClick(d));
+      el.numpad.appendChild(btn);
+    }
+  }
+
+  buildGridDOM();
+  buildNumpadDOM();
+
+  document.querySelectorAll(".diff-btn").forEach(btn=>{
+    btn.addEventListener("click", ()=> showAdInterstitial(()=> startNewGame(btn.dataset.diff)));
+  });
+  el.btnMenu.addEventListener("click", goToMenu);
+  el.btnNew.addEventListener("click", ()=> showAdInterstitial(()=> startNewGame(currentDiffKey)));
+  el.btnErase.addEventListener("click", eraseSelected);
+  el.btnUndo.addEventListener("click", undo);
+  el.btnNotes.addEventListener("click", togglePencil);
+  el.btnHint.addEventListener("click", useHint);
+  el.winMenuBtn.addEventListener("click", ()=>{ el.winOverlay.classList.remove("active"); goToMenu(); });
+  el.loseMenuBtn.addEventListener("click", ()=>{ el.loseOverlay.classList.remove("active"); goToMenu(); });
+  el.loseRetryBtn.addEventListener("click", ()=>{
+    el.loseOverlay.classList.remove("active");
+    restartCurrentPuzzle();
+  });
+  el.btnNouvellePartie.addEventListener("click", ()=>{
+    el.menuActions.style.display = "none";
+    el.diffSelect.style.display = "block";
+  });
+  el.btnDiffBack.addEventListener("click", showMenuHome);
+  el.btnReprendrePartie.addEventListener("click", ()=>{
+    if(pendingSavedGame) resumeSavedGame();
+  });
+
+  function showMenuHome(){
+    el.diffSelect.style.display = "none";
+    el.menuActions.style.display = "flex";
+  }
+
+  document.addEventListener("keydown", (e)=>{
+    if(!gameActive || !selected) return;
+    if(e.key >= "1" && e.key <= "9") onNumpadClick(parseInt(e.key,10));
+    else if(e.key === "Backspace" || e.key === "Delete") eraseSelected();
+  });
+
+  window.addEventListener("visibilitychange", ()=>{
+    if(document.hidden && gameActive) saveGame();
+  });
+  window.addEventListener("pagehide", ()=>{
+    if(gameActive) saveGame();
+  });
+
+  async function init(){
+    bestTimes = await loadBestTimes();
+    renderBestTimes();
+    pendingSavedGame = await loadSavedGame();
+    if(pendingSavedGame){
+      el.resumeSub.textContent = DIFFS[pendingSavedGame.diff].label + " · " + formatTime(pendingSavedGame.seconds || 0);
+      el.btnReprendrePartie.disabled = false;
+    } else {
+      el.resumeSub.textContent = "Aucune partie en cours";
+      el.btnReprendrePartie.disabled = true;
+    }
+    showMenuHome();
+  }
+
+  function renderBestTimes(){
+    document.querySelectorAll("[data-best]").forEach(node=>{
+      const key = node.dataset.best;
+      const t = bestTimes[key];
+      node.textContent = t !== undefined ? ("Record : " + formatTime(t)) : "";
+    });
+  }
+
+  function startNewGame(diffKey){
+    currentDiffKey = diffKey;
+    el.loading.classList.add("active");
+    setTimeout(()=>{
+      const { clues } = DIFFS[diffKey];
+      const gen = generatePuzzle(clues);
+      solution = gen.solution;
+      board = gen.puzzle.map(row=>row.slice());
+      given = board.map(row=>row.map(v=>v!==0));
+      notes = Array.from({length:9},()=>Array.from({length:9},()=>new Set()));
+      selected = null;
+      highlightValue = null;
+      pencilMode = false;
+      history = [];
+      secondsElapsed = 0;
+      errorCount = 0;
+      hintsRemaining = MAX_HINTS;
+      gameActive = true;
+
+      el.statusDiff.textContent = DIFFS[diffKey].label.toUpperCase();
+      updateErrorsDisplay();
+      updateHintDisplay();
+      el.btnNotes.classList.remove("active");
+      el.btnUndo.disabled = true;
+
+      el.menuScreen.classList.remove("active");
+      el.gameScreen.classList.add("active");
+      el.loading.classList.remove("active");
+
+      clearSavedGame();
+      el.btnReprendrePartie.disabled = true;
+      startTimer();
+      startAutosave();
+      saveGame();
+      render();
+    }, 30);
+  }
+
+  function restartCurrentPuzzle(){
+    for(let r=0;r<9;r++){
+      for(let c=0;c<9;c++){
+        if(!given[r][c]) board[r][c] = 0;
+      }
+    }
+    notes = Array.from({length:9},()=>Array.from({length:9},()=>new Set()));
+    selected = null;
+    highlightValue = null;
+    pencilMode = false;
+    history = [];
+    secondsElapsed = 0;
+    errorCount = 0;
+    hintsRemaining = MAX_HINTS;
+    gameActive = true;
+
+    el.statusDiff.textContent = DIFFS[currentDiffKey].label.toUpperCase();
+    updateErrorsDisplay();
+    updateHintDisplay();
+    el.btnNotes.classList.remove("active");
+    el.btnUndo.disabled = true;
+
+    el.menuScreen.classList.remove("active");
+    el.gameScreen.classList.add("active");
+
+    clearSavedGame();
+    el.btnReprendrePartie.disabled = true;
+    startTimer();
+    startAutosave();
+    saveGame();
+    render();
+  }
+
+  function resumeSavedGame(){
+    if(!pendingSavedGame) return;
+    const s = pendingSavedGame;
+    currentDiffKey = s.diff;
+    solution = s.solution;
+    board = s.board;
+    given = s.given;
+    notes = s.notes.map(row=>row.map(arr=>new Set(arr)));
+    selected = null;
+    highlightValue = null;
+    pencilMode = false;
+    history = [];
+    secondsElapsed = s.seconds || 0;
+    errorCount = s.errors || 0;
+    hintsRemaining = (s.hints !== undefined) ? s.hints : MAX_HINTS;
+    gameActive = true;
+
+    el.statusDiff.textContent = DIFFS[currentDiffKey].label.toUpperCase();
+    el.statusTimer.textContent = formatTime(secondsElapsed);
+    updateErrorsDisplay();
+    updateHintDisplay();
+    el.btnNotes.classList.remove("active");
+    el.btnUndo.disabled = true;
+
+    el.menuScreen.classList.remove("active");
+    el.gameScreen.classList.add("active");
+
+    startTimer();
+    startAutosave();
+    render();
+  }
+
+  function goToMenu(){
+    if(gameActive) saveGame();
+    gameActive = false;
+    stopTimer();
+    stopAutosave();
+    el.gameScreen.classList.remove("active");
+    el.menuScreen.classList.add("active");
+    init();
+  }
+
+  function startTimer(){
+    stopTimer();
+    el.statusTimer.textContent = formatTime(secondsElapsed);
+    timerInterval = setInterval(()=>{
+      secondsElapsed++;
+      el.statusTimer.textContent = formatTime(secondsElapsed);
+    },1000);
+  }
+  function stopTimer(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; } }
+
+  function startAutosave(){
+    stopAutosave();
+    autosaveInterval = setInterval(saveGame, 8000);
+  }
+  function stopAutosave(){ if(autosaveInterval){ clearInterval(autosaveInterval); autosaveInterval=null; } }
+
+  function onCellClick(r,c){
+    selected = {r,c};
+    highlightValue = board[r][c] !== 0 ? board[r][c] : null;
+    render();
+  }
+
+  function onNumpadClick(d){
+    highlightValue = d;
+    if(selected){
+      const {r,c} = selected;
+      if(!given[r][c]){
+        if(pencilMode){
+          toggleNote(r,c,d);
+        } else {
+          setValue(r,c,d);
+        }
+        saveGame();
+      }
+    }
+    render();
+    if(errorCount >= MAX_ERRORS){
+      checkLoss();
+    } else {
+      checkWin();
+    }
+  }
+
+  function useHint(){
+    if(!gameActive || !selected) return;
+    const {r,c} = selected;
+    if(given[r][c]) return;
+    if(board[r][c] === solution[r][c]) return;
+
+    if(hintsRemaining > 0){
+      applyHint(r,c);
+    } else {
+      showAdInterstitial(()=>{
+        hintsRemaining = 1;
+        applyHint(r,c);
+      });
+    }
+  }
+
+  function applyHint(r,c){
+    const prevValue = board[r][c];
+    const prevNotes = new Set(notes[r][c]);
+    const newValue = solution[r][c];
+    const peerChanges = clearNoteFromPeers(r,c,newValue);
+
+    history.push({ type:"value", r, c, prevValue, prevNotes, newValue, newNotes:new Set(), peerChanges });
+    board[r][c] = newValue;
+    notes[r][c] = new Set();
+    el.btnUndo.disabled = false;
+
+    hintsRemaining--;
+    updateHintDisplay();
+
+    render();
+    saveGame();
+
+    const cellEl = el.grid.children[r*9 + c];
+    cellEl.classList.add("hint-flash");
+    setTimeout(()=>{ cellEl.classList.remove("hint-flash"); }, 1000);
+
+    checkWin();
+  }
+
+  function clearNoteFromPeers(r,c,d){
+    const changes = [];
+    function tryClear(rr,cc){
+      if(rr===r && cc===c) return;
+      const set = notes[rr][cc];
+      if(set.has(d)){
+        changes.push({ r:rr, c:cc, prevSet:new Set(set) });
+        set.delete(d);
+      }
+    }
+    for(let i=0;i<9;i++){ tryClear(r,i); tryClear(i,c); }
+    const br = Math.floor(r/3)*3, bc = Math.floor(c/3)*3;
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++){ tryClear(br+i, bc+j); }
+    return changes;
+  }
+
+  function setValue(r,c,d){
+    const prevValue = board[r][c];
+    const prevNotes = new Set(notes[r][c]);
+    const newValue = (prevValue === d) ? 0 : d;
+
+    let peerChanges = [];
+    if(newValue !== 0){
+      peerChanges = clearNoteFromPeers(r,c,newValue);
+      if(newValue !== solution[r][c]){
+        errorCount++;
+        updateErrorsDisplay();
+      }
+    }
+
+    history.push({ type:"value", r, c, prevValue, prevNotes, newValue, newNotes:new Set(), peerChanges });
+    board[r][c] = newValue;
+    notes[r][c] = new Set();
+    el.btnUndo.disabled = false;
+  }
+
+  function digitBlockedByPeers(r,c,d){
+    for(let i=0;i<9;i++){
+      if(board[r][i]===d) return true;
+      if(board[i][c]===d) return true;
+    }
+    const br = Math.floor(r/3)*3, bc = Math.floor(c/3)*3;
+    for(let i=0;i<3;i++) for(let j=0;j<3;j++){
+      if(board[br+i][bc+j]===d) return true;
+    }
+    return false;
+  }
+
+  function toggleNote(r,c,d){
+    const set = notes[r][c];
+    if(!set.has(d) && digitBlockedByPeers(r,c,d)) return; // ce chiffre est déjà posé sur la ligne, la colonne ou le carré
+    const prevNotes = new Set(set);
+    if(set.has(d)) set.delete(d); else set.add(d);
+    history.push({ type:"notes", r, c, prevNotes, newNotes:new Set(set), prevValue:board[r][c], newValue:board[r][c] });
+    el.btnUndo.disabled = false;
+  }
+
+  function eraseSelected(){
+    if(!selected) return;
+    const {r,c} = selected;
+    if(given[r][c]) return;
+    if(board[r][c]===0 && notes[r][c].size===0) return;
+    const prevValue = board[r][c];
+    const prevNotes = new Set(notes[r][c]);
+    history.push({ type:"value", r, c, prevValue, prevNotes, newValue:0, newNotes:new Set() });
+    board[r][c] = 0;
+    notes[r][c] = new Set();
+    el.btnUndo.disabled = false;
+    render();
+    saveGame();
+  }
+
+  function undo(){
+    const last = history.pop();
+    if(!last) return;
+    board[last.r][last.c] = last.prevValue;
+    notes[last.r][last.c] = new Set(last.prevNotes);
+    if(last.peerChanges){
+      last.peerChanges.forEach(ch=>{ notes[ch.r][ch.c] = new Set(ch.prevSet); });
+    }
+    el.btnUndo.disabled = history.length === 0;
+    render();
+    saveGame();
+  }
+
+  function togglePencil(){
+    pencilMode = !pencilMode;
+    el.btnNotes.classList.toggle("active", pencilMode);
+  }
+
+  function render(){
+    const errorSet = computeErrors();
+
+    const cells = el.grid.children;
+    for(let r=0;r<9;r++){
+      for(let c=0;c<9;c++){
+        const cell = cells[r*9+c];
+        const v = board[r][c];
+        cell.className = "cell" +
+          ((c+1)%3===0 && c!==8 ? " thick-r" : "") +
+          ((r+1)%3===0 && r!==8 ? " thick-b" : "");
+
+        const isSel = selected && selected.r===r && selected.c===c;
+        const isPeer = selected && !isSel && (
+          selected.r===r || selected.c===c ||
+          (Math.floor(selected.r/3)===Math.floor(r/3) && Math.floor(selected.c/3)===Math.floor(c/3))
+        );
+        const isSameValue = highlightValue && v === highlightValue;
+        const isConflict = errorSet.has(r+"-"+c);
+
+        if(given[r][c]) cell.classList.add("given"); else if(v!==0) cell.classList.add("user");
+        if(isPeer) cell.classList.add("peer");
+        if(isSameValue) cell.classList.add("same-value");
+        if(isConflict) cell.classList.add("error");
+        if(isSel) cell.classList.add("selected");
+
+        if(v !== 0){
+          cell.innerHTML = v;
+        } else if(notes[r][c].size > 0){
+          let html = '<div class="notes">';
+          for(let d=1; d<=9; d++){
+            html += '<span>' + (notes[r][c].has(d) ? d : "") + '</span>';
+          }
+          html += '</div>';
+          cell.innerHTML = html;
+        } else {
+          cell.innerHTML = "";
+        }
+      }
+    }
+
+    renderNumpad();
+  }
+
+  function computeErrors(){
+    const set = new Set();
+    for(let r=0;r<9;r++){
+      for(let c=0;c<9;c++){
+        const v = board[r][c];
+        if(v!==0 && !given[r][c] && v!==solution[r][c]){
+          set.add(r+"-"+c);
+        }
+      }
+    }
+    return set;
+  }
+
+  function renderNumpad(){
+    const counts = Array(10).fill(0);
+    for(let r=0;r<9;r++) for(let c=0;c<9;c++){
+      const v = board[r][c];
+      if(v!==0) counts[v]++;
+    }
+    const btns = el.numpad.children;
+    for(let d=1; d<=9; d++){
+      const btn = btns[d-1];
+      const remaining = Math.max(0, 9 - counts[d]);
+      btn.querySelector(".badge").textContent = remaining;
+      btn.classList.toggle("hidden", remaining===0);
+      btn.classList.toggle("highlighted", highlightValue===d);
+    }
+  }
+
+  async function checkWin(){
+    for(let r=0;r<9;r++) for(let c=0;c<9;c++){
+      if(board[r][c] !== solution[r][c]) return;
+    }
+    gameActive = false;
+    stopTimer();
+    stopAutosave();
+    await clearSavedGame();
+    el.btnReprendrePartie.disabled = true;
+
+    const finishedTime = secondsElapsed;
+    const prevBest = bestTimes[currentDiffKey];
+    const isRecord = prevBest === undefined || finishedTime < prevBest;
+    if(isRecord){
+      bestTimes[currentDiffKey] = finishedTime;
+      await saveBestTimes();
+    }
+    renderBestTimes();
+
+    el.winTime.textContent = formatTime(finishedTime);
+    el.winBest.textContent = formatTime(bestTimes[currentDiffKey]);
+    el.winErrors.textContent = errorCount;
+    el.newRecord.classList.toggle("show", isRecord);
+    el.winSub.textContent = "Grille " + DIFFS[currentDiffKey].label.toLowerCase() + " résolue sans erreur.";
+
+    showAdInterstitial(()=>{
+      el.winOverlay.classList.add("active");
+      setTimeout(()=>{
+        if(el.winOverlay.classList.contains("active")){
+          el.winOverlay.classList.remove("active");
+          goToMenu();
+        }
+      }, 4500);
+    });
+  }
+
+  async function checkLoss(){
+    gameActive = false;
+    stopTimer();
+    stopAutosave();
+    await clearSavedGame();
+    el.btnReprendrePartie.disabled = true;
+
+    el.loseTime.textContent = formatTime(secondsElapsed);
+    el.loseErrors.textContent = errorCount;
+    el.loseOverlay.classList.add("active");
+
+    setTimeout(()=>{
+      if(el.loseOverlay.classList.contains("active")){
+        el.loseOverlay.classList.remove("active");
+        goToMenu();
+      }
+    }, 4500);
+  }
+
+  init();
+
+})();
+</script>
+</body>
+</html>
